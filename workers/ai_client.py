@@ -36,20 +36,22 @@ except ImportError:
 try:
     import google.generativeai as genai
 
-    _gemini_api_key = os.getenv("GEMINI_API_KEY", "")
+    from config import get_settings
+
+    _gemini_api_key = get_settings().gemini_api_key
     if _gemini_api_key:
         genai.configure(api_key=_gemini_api_key)
-        gemini_model = genai.GenerativeModel("gemini-2.0-flash")
+        gemini_model = genai.GenerativeModel("gemini-3.5-flash")
         HAS_GEMINI = True
         logger.info("Gemini client initialised (API key detected)")
     else:
         gemini_model = None
         HAS_GEMINI = False
         logger.info("No GEMINI_API_KEY — Gemini client unavailable")
-except ImportError:
+except ImportError as exc:
     gemini_model = None
     HAS_GEMINI = False
-    logger.info("google-generativeai not installed — Gemini client unavailable")
+    logger.error("Gemini initialization failed: %s", exc)
 
 try:
     from openai import OpenAI as GrokClient
@@ -184,7 +186,7 @@ def gemini_generate(
     Generate text using Gemini.
     Returns a tuple: (content_text or None, usage_dict).
     """
-    model_name = "gemini-2.0-flash"
+    model_name = "gemini-3.5-flash"
     if not HAS_GEMINI:
         return None, _build_usage_dict("google", model_name)
     try:

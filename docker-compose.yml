@@ -66,6 +66,7 @@ services:
       CORS_ALLOW_ORIGINS: "${CORS_ALLOW_ORIGINS:-*}"
       ENABLE_PROMETHEUS: "${ENABLE_PROMETHEUS:-true}"
       AUDIT_LOG_FILE: "${AUDIT_LOG_FILE:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY}"
     depends_on:
       redis:
         condition: service_healthy

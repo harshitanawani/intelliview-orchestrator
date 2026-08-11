@@ -18,6 +18,8 @@ import logging
 import re
 from typing import Any
 
+from orchestrator.question_bank import question_bank
+
 from workers.semantic_similarity import calculate_semantic_similarity
 
 logger = logging.getLogger(__name__)
@@ -515,6 +517,77 @@ def _llm_generate_question(
     except Exception:
         return None
 
+def generate_questions(job_description, count=10):
+    """Generate technical interview questions from a job description using Gemini."""
+
+    if not job_description or not job_description.strip():
+        raise ValueError("Job description cannot be empty")
+
+    if count <= 0:
+        raise ValueError("Question count must be greater than 0")
+
+    from workers.ai_client import HAS_GEMINI, gemini_generate
+
+    if not HAS_GEMINI:
+        raise RuntimeError("Gemini AI is not available")
+    prompt = f"""
+You are an expert technical interviewer.
+
+Based on the following job description, generate exactly {count}
+relevant technical interview questions.
+
+Requirements:
+- Questions must be directly related to the job description.
+- Focus on technical skills, technologies, and responsibilities.
+- Do not provide answers.
+- Do not repeat questions.
+- Return only the questions.
+- Return one question per line.
+
+Job Description:
+{job_description}
+"""
+
+    response, _usage = gemini_generate(prompt)
+
+    if not response:
+        raise RuntimeError("Gemini returned an empty response")
+
+    questions = []
+
+    for line in response.splitlines():
+        line = line.strip()
+
+        if not line:
+            continue
+
+        # Remove common numbering such as "1.", "1)", or "1 -"
+        if line[0].isdigit():
+            line = line.lstrip("0123456789").lstrip(".-) ")
+
+        # Remove bullet points
+        elif line.startswith("-"):
+            line = line[1:].strip()
+
+        if line:
+            questions.append(line)
+
+    if len(questions) < count:
+        raise RuntimeError(
+            f"Gemini generated only {len(questions)} questions, expected {count}"
+        )
+    questions = questions[:count]
+
+    for question_text in questions:
+        question_bank.add_question(
+            text=question_text,
+            category="technical",
+            difficulty="medium",
+            tags=["AI"],
+        )
+    return questions
+
+    
 
 # ---------------------------------------------------------------------------
 # Hallucination detection — semantic similarity + NLI entailment,
