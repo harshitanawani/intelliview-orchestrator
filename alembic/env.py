@@ -6,6 +6,14 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from config import DATABASE_URL
 from database.db import Base
+from database.models import (
+    Candidate,
+    InterviewSession,
+    InterviewTemplate,
+    Notification,
+    Question,
+    User,
+)
 
 # Alembic Config object
 config = context.config
